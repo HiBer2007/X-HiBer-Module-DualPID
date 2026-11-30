@@ -1,23 +1,29 @@
 cmake_minimum_required(VERSION 3.22)
 project(xh_dual_pid LANGUAGES C CXX)
 
-# 同一套接口，两份实现：
-#   Debug   -> src/pid_dynamic.cpp  运行期可变增益 + SWD 注册
-#   Release -> src/pid_static.cpp   初始化后固定
-set(XR_PID_WITH_SWD ON CACHE BOOL "Debug 实现是否注册到 SWD 变量表")
+option(XH_PID_WITH_SWD "Debug 实现是否把增益注册到 SWD 变量表" ON)
 
 if(CMAKE_BUILD_TYPE STREQUAL "Debug")
-    set(XR_PID_IMPL src/pid_dynamic.cpp)
-    message(STATUS "xh_dual_pid: dynamic implementation (Debug)")
+    set(XH_PID_IMPL src/pid_dynamic.cpp)
+    message(STATUS "xh_dual_pid: dynamic implementation (Debug, LibXR::PID engine)")
 else()
-    set(XR_PID_IMPL src/pid_static.cpp)
-    message(STATUS "xh_dual_pid: static implementation")
+    set(XH_PID_IMPL src/pid_static.cpp)
+    message(STATUS "xh_dual_pid: static implementation (LibXR::PID engine)")
 endif()
 
-add_library(xh_dual_pid STATIC ${XR_PID_IMPL})
+add_library(xh_dual_pid STATIC ${XH_PID_IMPL} src/pid_selftest.cpp)
 target_include_directories(xh_dual_pid PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+target_compile_features(xh_dual_pid PUBLIC cxx_std_20)
 
-if(XR_PID_WITH_SWD AND CMAKE_BUILD_TYPE STREQUAL "Debug")
-    target_compile_definitions(xh_dual_pid PRIVATE XR_PID_WITH_SWD=1)
+# 引擎来自 LibXR（头文件实现）
+if(TARGET xr)
+    target_link_libraries(xh_dual_pid PUBLIC xr)
+endif()
+
+if(CMAKE_BUILD_TYPE STREQUAL "Debug" AND XH_PID_WITH_SWD)
+    if(NOT TARGET xh_swd_vars)
+        message(FATAL_ERROR "Debug 构建需要 xh_swd_vars；如需关闭注册请传 -DXH_PID_WITH_SWD=OFF")
+    endif()
+    target_compile_definitions(xh_dual_pid PRIVATE XH_PID_WITH_SWD=1)
     target_link_libraries(xh_dual_pid PUBLIC xh_swd_vars)
 endif()
