@@ -10,7 +10,7 @@
 
 #include "pid.h"
 #include "pid_core.hpp"
-#include "xr_swd.h"
+#include "xh_swd.h"
 
 namespace
 {
@@ -35,7 +35,7 @@ extern "C" void PID_init(pid_type_def *pid, uint8_t mode, const fp32 PID[3], fp3
     br::pid_detail::ResetState(pid);
 
     /* 把增益注册给上位机（Kp/Ki/Kd 在结构体内连续存放） */
-    char auto_name[XR_SWD_NAME_LEN];
+    char auto_name[XH_SWD_NAME_LEN];
     const char *reg_name = pid->name;
     if ((reg_name == nullptr) || (reg_name[0] == '\0'))
     {
@@ -45,7 +45,7 @@ extern "C" void PID_init(pid_type_def *pid, uint8_t mode, const fp32 PID[3], fp3
     }
 
     pid->swd_registered =
-        (xr_swd_register_f32(reg_name, &pid->Kp, 3, 1) == 0) ? 1U : 0U;
+        (xh_swd_register_f32(reg_name, &pid->Kp, 3, 1) == 0) ? 1U : 0U;
 }
 
 extern "C" fp32 PID_calc(pid_type_def *pid, fp32 ref, fp32 set)
