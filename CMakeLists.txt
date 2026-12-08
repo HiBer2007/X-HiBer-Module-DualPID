@@ -2,8 +2,10 @@
 # -----------------------------------------------------------------------------
 # X-HiBer-Module-DualPID
 #
-# 双实现 PID 闭环控制模块库：计算内核 LibXR::PID（声明式引擎依赖），
-# 同一套 XH_PID_v1_* C 接口提供两种实现（XH_PID_IMPL 选择）：
+# 双实现 PID 闭环控制模块库：C++ 权威实现（XH::PID::v1::Controller，
+# xh_pid.hpp）+ extern "C" 浅转接（XH_PID_v1_*，src/xh_pid_c.cpp）。
+# 计算内核 LibXR::PID（声明式引擎依赖）；同一组 Controller 方法符号由
+# 两种实现之一编译（XH_PID_IMPL 选择）：
 #   dynamic   增益运行期可变，可注册进 SWD 变量表（X-HiBer-Driver-SWDVars）
 #   static    增益初始化后固定，SetGains/SetLimits 返回 XH_STATUS_NOT_SUPPORT
 #
@@ -105,6 +107,7 @@ endif()
 
 add_library(xhiber_pid ${XH_PID_LIB_TYPE}
     ${XH_PID_IMPL_SRC}
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/xh_pid_c.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/xh_pid_selftest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/xh_pid_common.cpp
 )

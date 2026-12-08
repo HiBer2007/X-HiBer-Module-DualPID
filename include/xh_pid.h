@@ -1,7 +1,11 @@
 /* SPDX-License-Identifier: LGPL-3.0-or-later */
 /**
  * @file    xh_pid.h
- * @brief   X-HiBer-Module-DualPID —— 双实现 PID 闭环控制库（C 接口）。
+ * @brief   X-HiBer-Module-DualPID —— 双实现 PID 闭环控制库（C 兼容转接层）。
+ *
+ * 分层（家族标准）：权威实现在 xh_pid.hpp 的 XH::PID::v1::Controller
+ * （C++）；本文件只声明 C ABI——XH_PID_v1_* 全部是它的 extern "C" 浅转接
+ * （src/xh_pid_c.cpp），签名与存储结构对调用方零感知。
  *
  * 定位：**软件模块库**。计算内核是 LibXR::PID（声明式引擎依赖，引入方式见
  * README「依赖与集成」）：反馈微分（无设定值踢动）、按 dt 积分、积分限幅 +

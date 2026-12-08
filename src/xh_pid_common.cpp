@@ -1,14 +1,14 @@
 /* SPDX-License-Identifier: LGPL-3.0-or-later */
 /**
  * @file    xh_pid_common.cpp
- * @brief   版本字符串与可选 CCM 内存接口（dynamic/static 两种实现共用）。
+ * @brief   XH::PID::v1 的版本字符串与内存服务（dynamic/static 共用）。
  *
- * XH_PID_v1_Alloc / Free 的后端在构建期决定：
+ * Alloc / Free 的后端在构建期决定：
  *   - 工程里有 xhiber_ccm 目标（X-HiBer-CCM）时走 XH_CCM_v1_Alloc / Free，
  *     控制器实例与历史缓冲放进零等待的 CCM 高速内存；
  *   - 否则退化为普通堆（malloc / free），PC 自检与无 CCM 工程同样可用。
  */
-#include "xh_pid.h"
+#include "xh_pid.hpp"
 
 #ifdef XH_PID_WITH_CCM
 #include "xh_ccm.h"
@@ -20,12 +20,19 @@
 #define XH_PID_VERSION_STRING_VALUE "0.1.0"
 #endif
 
-extern "C" const char *XH_PID_v1_Version(void)
+namespace XH
+{
+namespace PID
+{
+inline namespace v1
+{
+
+const char *Version()
 {
     return XH_PID_VERSION_STRING_VALUE;
 }
 
-extern "C" void *XH_PID_v1_Alloc(uint32_t size)
+void *Alloc(uint32_t size)
 {
     if (size == 0U)
     {
@@ -38,7 +45,7 @@ extern "C" void *XH_PID_v1_Alloc(uint32_t size)
 #endif
 }
 
-extern "C" void XH_PID_v1_Free(void *ptr)
+void Free(void *ptr)
 {
     if (ptr == nullptr)
     {
@@ -50,3 +57,7 @@ extern "C" void XH_PID_v1_Free(void *ptr)
     std::free(ptr);
 #endif
 }
+
+}  // namespace v1
+}  // namespace PID
+}  // namespace XH
