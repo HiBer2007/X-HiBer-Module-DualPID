@@ -193,6 +193,10 @@ void        XH_PID_v1_Free(void *ptr);
 | --- | --- |
 | [docs/quickstart.md](docs/quickstart.md) | 引入 → 选实现 → C++/C 上手 → 调参与 CCM 放置 → 常见问题 |
 
+## 性能与资源开销
+
+独立编译（同工具链同 `-Os` 档）：static 实现全套（C 转接层 + common + static 实现 + 自检）FLASH 2078 B / SRAM 160 B；dynamic 实现文件对照为 FLASH 1584 B。每个控制器实例为一个小结构（连续增益 float[3] + 观测字段 + 64 B 引擎区，实际大小以 `sizeof(XH_PID_v1_Controller)` 为准）。
+
 ## 版本
 
 `0.1.0`（`XH::PID::v1::Version()` / `XH_PID_v1_Version()` / CMake
