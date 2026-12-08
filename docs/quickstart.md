@@ -53,11 +53,16 @@ float ControlStep(float target, float feedback)
 
 void TuneOnline(void)   /* 仅 dynamic 生效 */
 {
-  wheel.SetGains(2.2f, 0.004f, 0.02f);   /* false = static 构建，忽略即可 */
+  if (wheel.SetGains(2.2f, 0.004f, 0.02f) != XH_STATUS_OK) {
+    /* static 构建：返回 XH_STATUS_NOT_SUPPORT，忽略即可 */
+  }
 }
 ```
 
-## 4. C 层上手
+## 4. C 兼容层上手
+
+`XH_PID_v1_*` 是 `XH::PID::v1::Controller` 的 extern "C" 浅转接
+（`src/xh_pid_c.cpp`），C ABI 签名稳定、行为与 C++ 权威层一致：
 
 ```c
 #include "xh_pid.h"
@@ -106,8 +111,10 @@ XH_Status st = XH_PID_v1_Selftest(&max_err);
 ```
 
 固件里可在调试任务中周期调用；PC 主机上把 `tests/selftest_main.cpp` 与
-`src/` 任一实现 + `src/xh_pid_selftest.cpp` + `src/xh_pid_common.cpp` 一起编译
-即可运行（需要 X-HiBer-OS 的 `xh_def.h` 与 LibXR 头文件的 `-I` 路径）。
+`src/xh_pid_c.cpp` + `src/` 任一实现 + `src/xh_pid_selftest.cpp` +
+`src/xh_pid_common.cpp` 一起编译即可运行（需要 X-HiBer-OS 的 `xh_def.h`
+与 LibXR 头文件的 `-I` 路径）。自检同时走 C++ 权威层与 C ABI 转接层，
+两层结果必须一致。
 
 ## 7. 常见问题
 

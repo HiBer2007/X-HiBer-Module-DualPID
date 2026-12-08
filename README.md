@@ -1,14 +1,20 @@
 # X-HiBer-Module-DualPID
 
-双实现 PID 闭环控制**模块库**。计算内核是 [LibXR](https://github.com/xrobot-robotics/LibXR) 的
-`LibXR::PID`（声明式引擎依赖，见「依赖与集成」）：反馈微分、按 `dt` 积分、积分限幅 +
-抗饱和退饱和、输出限幅。同一套 `XH_PID_v1_*` C 接口 / `XH::PID::v1::Controller` C++ 接口
-提供两种实现，构建时二选一：
+双实现 PID 闭环控制**模块库**。分层为家族标准：**C++ 权威实现**
+（`xh_pid.hpp`，`XH::PID::v1::Controller`）+ **extern "C" 浅转接**
+（`xh_pid.h`，`XH_PID_v1_*`，C ABI 稳定、调用方零感知）。计算内核是
+[LibXR](https://github.com/xrobot-robotics/LibXR) 的 `LibXR::PID`（声明式引擎
+依赖，见「依赖与集成」）：反馈微分、按 `dt` 积分、积分限幅 + 抗饱和退饱和、
+输出限幅。权威实现提供两份编译定义，构建时二选一：
 
-| 实现（`XH_PID_IMPL`） | 源文件 | 行为 |
+| 实现（`XH_PID_IMPL`） | 权威实现源文件 | 行为 |
 | --- | --- | --- |
 | `static`（默认） | `src/xh_pid_static.cpp` | 增益初始化后固定；`SetGains` / `SetLimits` 返回 `XH_STATUS_NOT_SUPPORT`，零注册开销 |
 | `dynamic` | `src/xh_pid_dynamic.cpp` | 增益运行期可变（接口调用或上位机直写变量）；可选自动注册进 SWD 变量表 |
+
+两份定义编译出**同一组 `XH::PID::v1::Controller` 方法符号**，链接期二选一；
+`src/xh_pid_c.cpp` 里的 `XH_PID_v1_*` extern "C" 转接层两案共用，与
+`XH_PID_v1_Controller` 存储结构逐字节兼容（`xh_pid.hpp` 有 static_assert）。
 
 ## 特性
 
@@ -95,7 +101,8 @@ float ControlStep(float target, float feedback)   /* 每控制周期调用一次
 }
 ```
 
-C 层（`xh_pid.h`，`XH_PID_v1_*`）：
+C 兼容层（`xh_pid.h`，`XH_PID_v1_*` 为 `XH::PID::v1::Controller` 的
+extern "C" 浅转接，签名与上表权威方法一一对应）：
 
 ```c
 #include "xh_pid.h"
@@ -123,6 +130,8 @@ float GimbalStep(float set, float fdb)
 
 ## 接口参考
 
+C ABI（`xh_pid.h`；全部为 `XH::PID::v1::Controller` 同名方法的 extern "C"
+浅转接，实现见 `src/xh_pid_c.cpp`）：
 ```c
 const char *XH_PID_v1_Version(void);
 XH_Status   XH_PID_v1_Init(XH_PID_v1_Controller *, XH_PID_v1_Mode,
@@ -186,7 +195,8 @@ void        XH_PID_v1_Free(void *ptr);
 
 ## 版本
 
-`0.1.0`（`XH_PID_v1_Version()` / CMake `PROJECT_VERSION`）。
+`0.1.0`（`XH::PID::v1::Version()` / `XH_PID_v1_Version()` / CMake
+`PROJECT_VERSION`）。
 
 ## 许可
 
