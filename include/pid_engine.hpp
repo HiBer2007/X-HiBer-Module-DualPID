@@ -1,26 +1,31 @@
+/* SPDX-License-Identifier: LGPL-3.0-or-later */
 /**
-  * @file       pid_engine.hpp
-  * @brief      LibXR::PID 的 C 结构适配层（Debug/Release 共用）
-  */
+ * @file       pid_engine.hpp
+ * @brief      LibXR::PID 的 C 结构适配层（dynamic/static 共用）。
+ *
+ * 引擎用法与数值语义保持原状：Param{k=1, p=Kp, i=Ki/period, d=Kd*period,
+ * i_limit=max_iout, out_limit=max_out, cycle=false}，逐拍 Calculate(set, ref,
+ * period) 并同步旧工程观测量（error[] / Dbuf[] / Pout / Iout / Dout）。
+ */
 #ifndef PID_ENGINE_HPP
 #define PID_ENGINE_HPP
 
 #include <new>
 
-#include "pid.h"
+#include "xh_pid.h"
 #include "pid.hpp" /* LibXR */
 
 namespace xh::pid_engine
 {
-static_assert(sizeof(LibXR::PID<float>) <= PID_ENGINE_STORAGE_SIZE,
-              "PID_ENGINE_STORAGE_SIZE too small for LibXR::PID<float>");
+static_assert(sizeof(LibXR::PID<float>) <= XH_PID_v1_STORAGE_BYTES,
+              "XH_PID_v1_STORAGE_BYTES too small for LibXR::PID<float>");
 
-inline LibXR::PID<float>* Get(pid_type_def* pid)
+inline LibXR::PID<float>* Get(XH_PID_v1_Controller* pid)
 {
     return std::launder(reinterpret_cast<LibXR::PID<float>*>(pid->engine));
 }
 
-inline void ResetMirror(pid_type_def* pid)
+inline void ResetMirror(XH_PID_v1_Controller* pid)
 {
     pid->set = pid->fdb = 0.0f;
     pid->out = pid->Pout = pid->Iout = pid->Dout = 0.0f;
@@ -29,8 +34,8 @@ inline void ResetMirror(pid_type_def* pid)
 }
 
 /// 用当前 Kp/Ki/Kd/period 重新构造（或重设）LibXR 引擎
-inline void Construct(pid_type_def* pid, float kp, float ki, float kd, float max_out,
-                      float max_iout)
+inline void Construct(XH_PID_v1_Controller* pid, float kp, float ki, float kd,
+                      float max_out, float max_iout)
 {
     const float period = (pid->period > 0.0f) ? pid->period : 0.001f;
     pid->period = period;
@@ -58,7 +63,7 @@ inline void Construct(pid_type_def* pid, float kp, float ki, float kd, float max
 }
 
 /// 增益被外部（上位机/调参代码）改动后重新下发
-inline void ApplyGains(pid_type_def* pid)
+inline void ApplyGains(XH_PID_v1_Controller* pid)
 {
     if (pid->engine_ready == 0U)
     {
@@ -73,7 +78,7 @@ inline void ApplyGains(pid_type_def* pid)
     pid->applied_kd = pid->Kd;
 }
 
-inline void ApplyLimits(pid_type_def* pid)
+inline void ApplyLimits(XH_PID_v1_Controller* pid)
 {
     if (pid->engine_ready == 0U)
     {
@@ -84,7 +89,7 @@ inline void ApplyLimits(pid_type_def* pid)
     engine->SetILimit(pid->max_iout);
 }
 
-inline float Calc(pid_type_def* pid, float ref, float set)
+inline float Calc(XH_PID_v1_Controller* pid, float ref, float set)
 {
     if ((pid == nullptr) || (pid->engine_ready == 0U))
     {

@@ -1,26 +1,27 @@
+/* SPDX-License-Identifier: LGPL-3.0-or-later */
 /**
-  * @file       pid_selftest.cpp
-  * @brief      自检：用固定增益与同一条反馈曲线，比较本库输出与旧工程公式
-  *             （旧公式：P=Kp*e，I+=Ki*e，D=Kd*Δe，逐周期，不做 dt 缩放）
-  *
-  * 期望：恒定设定值下两者逐拍一致（误差 < 1e-3）。可在固件里调用并把结果
-  * 注册到 SWD，也可在 PC 上编译本文件 + pid_static.cpp 直接跑。
-  */
+ * @file       xh_pid_selftest.cpp
+ * @brief      自检：用固定增益与同一条反馈曲线，比较本库输出与旧工程公式
+ *             （旧公式：P=Kp*e，I+=Ki*e，D=Kd*Δe，逐周期，不做 dt 缩放）
+ *
+ * 期望：恒定设定值下两者逐拍一致（误差 < 1e-3）。可在固件里调用并把结果
+ * 注册到 SWD，也可在 PC 上编译本文件 + 任一实现文件直接跑。
+ */
 #include <cmath>
 
-#include "pid.h"
+#include "xh_pid.h"
 
-extern "C" uint8_t PID_selftest(float* max_err)
+extern "C" XH_Status XH_PID_v1_Selftest(float *max_err)
 {
-    static pid_type_def pid;
+    static XH_PID_v1_Controller pid;
     const float gains[3] = {2.0f, 0.004f, 0.02f};
     const float max_out = 50.0f;
     const float max_iout = 20.0f;
     const float period = 0.001f;
     const float setpoint = 0.7f;
 
-    PID_init(&pid, PID_POSITION, gains, max_out, max_iout);
-    PID_set_period(&pid, period);
+    (void)XH_PID_v1_Init(&pid, XH_PID_v1_MODE_POSITION, gains, max_out, max_iout);
+    (void)XH_PID_v1_SetPeriod(&pid, period);
 
     float worst = 0.0f;
     float legacy_i = 0.0f;
@@ -56,7 +57,7 @@ extern "C" uint8_t PID_selftest(float* max_err)
             ref = -max_out;
         }
 
-        const float got = PID_calc(&pid, fb, setpoint);
+        const float got = XH_PID_v1_Calc(&pid, fb, setpoint);
         const float diff = std::fabs(got - ref);
         if (diff > worst)
         {
@@ -68,5 +69,5 @@ extern "C" uint8_t PID_selftest(float* max_err)
     {
         *max_err = worst;
     }
-    return (worst < 1.0e-3f) ? 0U : 1U;
+    return (worst < 1.0e-3f) ? XH_STATUS_OK : XH_STATUS_CHECK_ERR;
 }
